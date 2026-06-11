@@ -1,0 +1,6 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* React Flow base styles — required for the canvas to render correctly */
+@import 'reactflow/dist/style.css';
