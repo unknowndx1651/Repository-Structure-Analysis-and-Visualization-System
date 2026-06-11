@@ -42,6 +42,7 @@ export function transformGraph(graphData) {
       data: {
         filename: node.filename,
         rel_path: node.rel_path,
+        abs_path: node.abs_path,
         language: node.language,
         loc:      node.loc,
       },
