@@ -2,5 +2,54 @@
 @tailwind components;
 @tailwind utilities;
 
-/* React Flow base styles — required for the canvas to render correctly */
-@import 'reactflow/dist/style.css';
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+:root {
+  --bg-base:       #030712;
+  --bg-panel:      #111827;
+  --bg-node:       #1f2937;
+  --bg-input:      #1f2937;
+  --border:        #374151;
+  --text-primary:  #f9fafb;
+  --text-secondary:#e5e7eb;
+  --text-muted:    #9ca3af;
+  --accent:        #6366f1;
+  --accent-hover:  #818cf8;
+  --lang-bg:       rgba(99,102,241,0.15);
+  --lang-text:     #a5b4fc;
+  --node-border:   #374151;
+  --node-selected: #6366f1;
+  --bg-dots:       #1f2937;
+  --minimap-mask:  rgba(0,0,0,0.5);
+}
+
+.light {
+  --bg-base:       #f8fafc;
+  --bg-panel:      #ffffff;
+  --bg-node:       #ffffff;
+  --bg-input:      #f1f5f9;
+  --border:        #e2e8f0;
+  --text-primary:  #0f172a;
+  --text-secondary:#1e293b;
+  --text-muted:    #64748b;
+  --accent:        #4f46e5;
+  --accent-hover:  #4338ca;
+  --lang-bg:       rgba(79,70,229,0.08);
+  --lang-text:     #4338ca;
+  --node-border:   #cbd5e1;
+  --node-selected: #4f46e5;
+  --bg-dots:       #cbd5e1;
+  --minimap-mask:  rgba(255,255,255,0.6);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  background: var(--bg-base);
+  color: var(--text-primary);
+}
