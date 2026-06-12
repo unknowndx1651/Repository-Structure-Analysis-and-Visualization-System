@@ -32,6 +32,7 @@ def build_graph(root_path: str) -> dict:
             "id":       file["id"],
             "filename": file["filename"],
             "rel_path": file["rel_path"],
+            "abs_path": file["abs_path"],
             "language": file["language"],
             "loc":      file["loc"],
         })
