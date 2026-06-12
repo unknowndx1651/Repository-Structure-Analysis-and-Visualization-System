@@ -1,19 +1,19 @@
 // Layout constants
-const NODE_WIDTH  = 200   
-const NODE_HEIGHT = 80    
-const H_GAP       = 60    
-const V_GAP       = 60    
-const COLS        = 6     
+const NODE_WIDTH = 200
+const NODE_HEIGHT = 80
+const H_GAP = 60
+const V_GAP = 60
+const COLS = 6
 
 // Language colour map — used for the badge on each node card
 export const LANGUAGE_COLOURS = {
-  "Python":         { bg: "bg-blue-500/20",   text: "text-blue-300",   border: "border-blue-500/40"   },
-  "JavaScript":     { bg: "bg-yellow-500/20", text: "text-yellow-300", border: "border-yellow-500/40" },
-  "TypeScript":     { bg: "bg-cyan-500/20",   text: "text-cyan-300",   border: "border-cyan-500/40"   },
-  "C":              { bg: "bg-purple-500/20", text: "text-purple-300", border: "border-purple-500/40" },
-  "C++":            { bg: "bg-pink-500/20",   text: "text-pink-300",   border: "border-pink-500/40"   },
-  "C/C++ Header":   { bg: "bg-rose-500/20",   text: "text-rose-300",   border: "border-rose-500/40"   },
-  "default":        { bg: "bg-gray-500/20",   text: "text-gray-300",   border: "border-gray-500/40"   },
+  "Python": { bg: "bg-blue-500/20", text: "text-blue-300", border: "border-blue-500/40" },
+  "JavaScript": { bg: "bg-yellow-500/20", text: "text-yellow-300", border: "border-yellow-500/40" },
+  "TypeScript": { bg: "bg-cyan-500/20", text: "text-cyan-300", border: "border-cyan-500/40" },
+  "C": { bg: "bg-purple-500/20", text: "text-purple-300", border: "border-purple-500/40" },
+  "C++": { bg: "bg-pink-500/20", text: "text-pink-300", border: "border-pink-500/40" },
+  "C/C++ Header": { bg: "bg-rose-500/20", text: "text-rose-300", border: "border-rose-500/40" },
+  "default": { bg: "bg-gray-500/20", text: "text-gray-300", border: "border-gray-500/40" },
 }
 
 // Main transform function
@@ -33,10 +33,10 @@ export function transformGraph(graphData) {
     const row = Math.floor(index / COLS)
 
     return {
-      id:       node.id,
-      type:     "fileNode",          
+      id: node.id,
+      type: "fileNode",
       position: {
-        x: col * (NODE_WIDTH  + H_GAP),
+        x: col * (NODE_WIDTH + H_GAP),
         y: row * (NODE_HEIGHT + V_GAP),
       },
       data: {
@@ -44,21 +44,23 @@ export function transformGraph(graphData) {
         rel_path: node.rel_path,
         abs_path: node.abs_path,
         language: node.language,
-        loc:      node.loc,
+        loc: node.loc,
       },
     }
   })
 
   const rfEdges = graphData.edges.map((edge) => ({
-    id:           edge.id,
-    source:       edge.source,
-    target:       edge.target,
-    type:         "smoothstep",      
-    animated:     true,             
-    style:        { stroke: "#6366f1", strokeWidth: 1.5 },  
-    markerEnd:    {
-      type:       "arrowclosed",
-      color:      "#6366f1",
+    id: edge.id,
+    source: edge.source,
+    target: edge.target,
+    type: "smoothstep",
+    animated: false,                              
+    style: { stroke: "var(--accent)", strokeWidth: 1.5, opacity: 0.5 },
+    markerEnd: {
+      type: "arrowclosed",
+      width: 16,
+      height: 16,
+      color: "var(--accent)",
     },
   }))
 
