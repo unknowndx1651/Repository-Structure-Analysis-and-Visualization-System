@@ -15,12 +15,12 @@ An interactive dependency graph tool for exploring unfamiliar codebases. Parses 
 
 ## Features
 
-- **Dependency Graph** — automatically extracts import relationships across Python, JavaScript, TypeScript, C, and C++ files and renders them as a directed node-edge graph
+- **Dependency Graph** — automatically extracts import relationships across Python, JavaScript, TypeScript, C, and C++, and other language files and renders them as a directed node-edge graph
 - **Interactive Canvas** — infinite, draggable, zoomable canvas powered by React Flow with a live minimap
 - **AI File Summaries** — click any file node and ask Gemini 2.0 Flash to explain what it does in plain English
 - **Smart Cache** — AI summaries are cached locally by SHA-256 content hash; unchanged files are never re-analysed
 - **Complexity Metrics** — lines of code displayed per node for instant identification of bloated files
-- **Per-language Colors** — Python, JavaScript, TypeScript, C, C++, and C/C++ headers each have distinct color schemes
+- **Per-language Colors** — Every Language has their own distinct color schemes
 - **Light / Dark Mode** — full theme support across canvas, nodes, panel, and toolbar
 - **Resizable Side Panel** — drag the left edge of the AI panel between 300px and 600px wide
 
@@ -31,7 +31,7 @@ An interactive dependency graph tool for exploring unfamiliar codebases. Parses 
 | Layer | Technology |
 |---|---|
 | Backend | Python 3.10+, FastAPI, Uvicorn |
-| Parsing | **ast** (Python), **re** regex (JS/TS/C/C++) |
+| Parsing | **ast** (Python), **re** regex (JS/TS/C/C++,Java,C#,Go,Jupyter NB) |
 | AI | Google Gemini 2.0 Flash (**google-genai**) |
 | Frontend | React 18, Vite |
 | Visualisation | React Flow |
@@ -141,36 +141,37 @@ Interactive API docs available at `http://localhost:8000/docs` when the backend 
 
 ## Supported Languages
 
-| Language | Import Syntax Detected |
-|---|---|
-| Python | `import x`, `from x import y`, relative imports |
-| JavaScript | `import x from '...'`, `require('...')` |
-| TypeScript | `import x from '...'`, `require('...')` |
-| C | `#include "..."`, `#include <...>` |
-| C++ | `#include "..."`, `#include <...>` |
+| Language | Parsing Method | Import Syntax Detected |
+|---|---|---|
+| Python | AST-based | `import x`, `from x import y`, relative imports |
+| JavaScript | Regex | `import x from '...'`, `require('...')` |
+| TypeScript | Regex | `import x from '...'`, `require('...')` |
+| C | Regex | `#include "..."`, `#include <...>` |
+| C++ | Regex | `#include "..."`, `#include <...>` |
+| Java | Regex | `import com.example.Class` |
+| C# | Regex | `using Namespace.Class` |
+| Go | Regex (single + grouped) | `import "pkg"`, `import ( "pkg" )` |
+| Jupyter Notebook | JSON + AST | Python imports extracted from code cells only |
 
 ---
 
 ## Limitations
 
 **Parsing**
-- Only detects statically declared imports — dynamic imports like `importlib.import_module()`, `require(variable)`, or `dlopen()` are not resolved
-- No support for other languages (Rust, Go, Java, Ruby, etc.) in the current version
-- C/C++ system headers (e.g. `<stdio.h>`) are detected but not linked as edges since they are not local files
-- Monorepos with complex path aliases (e.g. Webpack `@/` aliases or TypeScript `paths` config) will not resolve correctly
+- Dynamic imports (`importlib.import_module()`, `require(variable)`) are not resolved
+- C/C++ system headers and Java/Go stdlib imports are detected but produce no edges
+- TypeScript path aliases (`@/`) and Webpack module resolution are not supported
 
-**Graph Layout**
-- Initial layout is a simple grid — no force-directed or hierarchical auto-layout. Large repos (100+ files) will require manual node organisation
-- No ability to save or export the canvas layout between sessions
+**Graph**
+- Initial layout is a flat grid — no force-directed or hierarchical auto-layout
+- Node positions are not saved between sessions and cannot be exported
 
-**AI Summaries**
-- Summary quality depends on file size — very large files are truncated by the Gemini context window
-- Requires an active internet connection and a valid Gemini API key with available quota
-- Cache is stored as a local `cache.json` file and is machine-specific; it is not shared across team members
+**AI**
+- Very large files may be truncated by the Gemini context window
+- Requires an active internet connection and a valid API key with available quota
+- `cache.json` is machine-local and not shared across team members
 
 **General**
-- Backend path resolution is filesystem-dependent — paths entered in the toolbar must be absolute and valid on the machine running the backend server
-- No authentication or multi-user support — intended as a local developer tool only
-- The frontend communicates with a locally running backend; there is no deployed/hosted version
-
----
+- Directory path must be absolute and valid on the machine running the backend
+- No authentication, no multi-user support — local developer tool only
+- No hosted version; both servers must be running locally
