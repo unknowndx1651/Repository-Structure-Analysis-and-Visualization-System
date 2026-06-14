@@ -18,6 +18,10 @@ SUPPORTED_EXTENSIONS = {
     ".c":    "C",
     ".cpp":  "C++",
     ".h":    "C/C++ Header",
+    ".java":  "Java",
+    ".cs":    "C#",
+    ".go":    "Go",
+    ".ipynb": "Jupyter Notebook",
 }
 
 def collect_files(root_path: str) -> list[dict]:
@@ -57,7 +61,7 @@ def collect_files(root_path: str) -> list[dict]:
 
             abs_path = Path(dirpath) / filename
             rel_path = abs_path.relative_to(root)
-            loc = _count_lines(abs_path)
+            loc = _count_notebook_lines(abs_path) if ext == ".ipynb" else _count_lines(abs_path)
 
             files.append({
                 "id":       str(rel_path),
@@ -74,10 +78,23 @@ def collect_files(root_path: str) -> list[dict]:
 def _count_lines(file_path: Path) -> int:
     """
     Count non-empty lines in a file
-    Returns 0 if the file cannot be read (binary content, encoding issues)
     """
     try:
         with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
             return sum(1 for line in f if line.strip())
+    except Exception:
+        return 0
+    
+def _count_notebook_lines(file_path: Path) -> int:
+    import json
+    try:
+        data = json.loads(file_path.read_text(encoding="utf-8", errors="ignore"))
+        total = 0
+        for cell in data.get("cells", []):
+            if cell.get("cell_type") == "code":
+                for line in cell.get("source", []):
+                    if line.strip():
+                        total += 1
+        return total
     except Exception:
         return 0
