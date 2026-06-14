@@ -1,6 +1,8 @@
 import ast
 import re
 from pathlib import Path
+import json as _json
+
 
 def extract_imports(abs_path: str, language: str) -> list[str]:
     """
@@ -21,44 +23,44 @@ def extract_imports(abs_path: str, language: str) -> list[str]:
         return _parse_js_ts(source)
     elif language in ("C", "C++", "C/C++ Header"):
         return _parse_c_cpp(source)
+    elif language == "Java":
+        return _parse_java(source)
+    elif language == "C#":
+        return _parse_csharp(source)
+    elif language == "Go":
+        return _parse_go(source)
+    elif language == "Jupyter Notebook":
+        return _parse_notebook(abs_path)
     else:
         return []
 
 # Language specific parsers definition:
 
 def _parse_python(source: str) -> list[str]:
-    """
-    Use Python's ast module to extract imports
-    Handles:
-        import os
-        import os, sys
-        from pathlib import Path
-        from . import utils          (relative imports)
-        from ..config import setting (relative imports)
-    """
     imports = []
 
     try:
         tree = ast.parse(source)
     except SyntaxError:
-        # File may be Python 2 or have encoding issues - fallback
         return _parse_python_regex_fallback(source)
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 imports.append(alias.name)
+
         elif isinstance(node, ast.ImportFrom):
             if node.module:
-                # Prepend dots to represent relative depth, e.g. "..config"
                 prefix = "." * (node.level or 0)
                 imports.append(f"{prefix}{node.module}")
             elif node.level:
-                # e.g "from . import utils" — module is None, only dots
-                imports.append("." * node.level)
+                # "from . import auth, utils" — module is None
+                # Emit one entry per name so graph_builder can try resolving each
+                prefix = "." * node.level
+                for alias in node.names:
+                    imports.append(f"{prefix}{alias.name}")
 
     return imports
-
 
 def _parse_python_regex_fallback(source: str) -> list[str]:
     """
@@ -109,11 +111,40 @@ def _parse_js_ts(source: str) -> list[str]:
 
 
 def _parse_c_cpp(source: str) -> list[str]:
-    """
-    Regex-based parser for C and C++ files
-    Handles:
-        #include "myheader.h"     (local/project includes)
-        #include <stdio.h>        (system includes)
-    """
+   
+    source_no_comments = re.sub(r'//.*', '', source)
     pattern = re.compile(r'#include\s+[<"]([^>"]+)[>"]', re.MULTILINE)
+    return pattern.findall(source_no_comments)
+
+
+def _parse_java(source: str) -> list[str]:
+    pattern = re.compile(r'^\s*import\s+(?:static\s+)?([\w.*]+)\s*;', re.MULTILINE)
     return pattern.findall(source)
+
+
+def _parse_csharp(source):
+    pattern = re.compile(r'^\s*using\s+([\w.]+)\s*;', re.MULTILINE)
+    return pattern.findall(source)
+
+
+def _parse_go(source):
+    # handles both single and grouped imports
+    single = re.compile(r'import\s+"([\w./]+)"')
+    grouped = re.compile(r'"([\w./]+)"', re.MULTILINE)
+    imports = single.findall(source)
+    if 'import (' in source:
+        imports += grouped.findall(source)
+    return list(set(imports))
+
+
+def _parse_notebook(abs_path):
+    try:
+        data = _json.loads(Path(abs_path).read_text(encoding="utf-8"))
+        all_imports = []
+        for cell in data.get("cells", []):
+            if cell.get("cell_type") == "code":
+                source = "".join(cell.get("source", []))
+                all_imports.extend(_parse_python(source))
+        return all_imports
+    except Exception:
+        return []

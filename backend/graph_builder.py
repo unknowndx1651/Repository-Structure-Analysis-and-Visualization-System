@@ -19,7 +19,7 @@ def build_graph(root_path: str) -> dict:
 
     # Build a lookup map: relative path string -> file record
     # This is what we probe against during resolution
-    path_index = {f["rel_path"]: f for f in files}
+    path_index = {f["rel_path"].replace("\\", "/"): f for f in files}
 
     nodes = []
     edges = []
@@ -86,69 +86,72 @@ def _resolve_import(
     Attempt to resolve a raw import string to a known file in path_index.
     Returns the matching file record dict, or None if no match is found.
     """
-    if language == "Python":
+    if language in ("Python", "Jupyter Notebook"):
         return _resolve_python(raw_import, importer_rel_path, path_index)
     elif language in ("JavaScript", "TypeScript"):
         return _resolve_js_ts(raw_import, importer_rel_path, path_index)
     elif language in ("C", "C++", "C/C++ Header"):
         return _resolve_c_cpp(raw_import, importer_rel_path, path_index)
+    elif language == "Java":
+        return _resolve_java(raw_import, path_index)
+    elif language == "C#":
+        return _resolve_csharp(raw_import, importer_rel_path, path_index)
+    elif language == "Go":
+        return _resolve_go(raw_import, path_index)
     return None
 
 
 def _resolve_python(
-    
     raw_import: str,
     importer_rel_path: str,
     path_index: dict,
-    
 ) -> dict | None:
-    """
-    Resolve a Python import to a local file
-    Handles:
-        Absolute: "graph_builder"     -> graph_builder.py
-        Relative: ".parser"           -> parser.py (sibling)
-        Relative: "..config"          -> ../config.py (parent)
-        Package:  "mypackage.module"  -> mypackage/module.py
-    """
     importer_dir = Path(importer_rel_path).parent
-    
+
     if raw_import.startswith("."):
-        # Count leading dots to determine how many levels up to go
         dots = len(raw_import) - len(raw_import.lstrip("."))
         module_part = raw_import.lstrip(".")
 
-        # Go up (dots - 1) levels from the importer's directory
         base = importer_dir
         for _ in range(dots - 1):
             base = base.parent
-        candidates = _build_python_candidates(base, module_part)
+
+        if module_part:
+            # e.g. "from .parser import x" → look for parser.py
+            candidates = _build_python_candidates(base, module_part)
+        else:
+            # e.g. "from . import auth" — module name is in the `names`
+            # We can't know the exact name here since ast gives us the
+            # module=None case. Return None and let the import names
+            # handle it via the ImportFrom node's names list.
+            # Best effort: search for any sibling file matching common names
+            candidates = _build_python_candidates(base, raw_import.lstrip("."))
+
+        # For bare relative imports like "." we can't resolve without
+        # knowing the imported name — skip gracefully
+        if not candidates:
+            return None
+
     else:
-        # Absolute import — try from repo root and from importer's directory
         candidates = (
             _build_python_candidates(Path(""), raw_import) +
             _build_python_candidates(importer_dir, raw_import)
         )
+
     return _probe(candidates, path_index)
 
 
 def _build_python_candidates(base: Path, module_str: str) -> list[str]:
-    """
-    Given a base directory and a dotted module string, produce candidate
-    relative paths to probe
-    e.g. base="backend", module_str="utils.helpers"
-         -> ["backend/utils/helpers.py", "backend/utils/helpers/__init__.py"]
-    """
     if not module_str:
         return []
 
-    # Convert dotted module path to a filesystem path
     module_path = Path(*module_str.split(".")) if "." in module_str else Path(module_str)
     joined = base / module_path
+
     return [
         str(joined.with_suffix(".py")),
         str(joined / "__init__.py"),
     ]
-
 
 def _resolve_js_ts(
     
@@ -205,19 +208,90 @@ def _resolve_c_cpp(
 
 
 def _probe(candidates: list[str], path_index: dict) -> dict | None:
-    """
-    Try each candidate path string against the path_index
-    Returns the first matching file record, or None
-    Normalises path separators so Windows paths (backslash) match
-    the index keys (which use forward slashes via pathlib)
-    """
     for candidate in candidates:
+        # Normalise all separators to forward slash
         normalised = candidate.replace("\\", "/")
+
+        # Try as-is
         if normalised in path_index:
             return path_index[normalised]
-        # Also try without a leading "./" prefix
+
+        # Strip leading ./ or /
         stripped = normalised.lstrip("./")
         if stripped in path_index:
             return path_index[stripped]
 
+        # Try just the filename stem as a last resort for root-level files
+        stem = normalised.split("/")[-1]
+        if stem in path_index:
+            return path_index[stem]
+
     return None
+
+def _resolve_java(
+    
+    raw_import: str,
+    path_index: dict,
+    
+) -> dict | None:
+
+    if raw_import.endswith(".*"):
+        return None
+    as_path = raw_import.replace(".", "/") + ".java"
+    result = _probe([as_path], path_index)
+    if result:
+        return result
+    for key in path_index:
+        if key.replace("\\", "/").endswith(as_path):
+            return path_index[key]
+    return None
+
+def _resolve_csharp(
+    
+    raw_import: str,
+    importer_rel_path: str,
+    path_index: dict,
+    
+) -> dict | None:
+    system_prefixes = ("System", "Microsoft", "Newtonsoft", "NUnit", "Xunit")
+    if any(raw_import.startswith(p) for p in system_prefixes):
+        return None
+
+    importer_dir = Path(importer_rel_path).parent
+    parts        = raw_import.split(".")
+    last_segment = parts[-1]
+
+    candidates = [
+        raw_import.replace(".", "/") + ".cs",
+        last_segment + ".cs",
+        str(importer_dir / (last_segment + ".cs")),
+       
+        "/".join(parts[-2:]) + ".cs" if len(parts) >= 2 else None,
+    ]
+
+    candidates = [c for c in candidates if c]
+    return _probe(candidates, path_index)
+
+def _resolve_go(
+    
+    raw_import: str,
+    path_index: dict,
+    
+) -> dict | None:
+    
+    if "/" not in raw_import and not raw_import.startswith("."):
+        return None
+    last_segment = raw_import.rstrip("/").split("/")[-1]
+
+    for key in path_index:
+        parts = key.replace("\\", "/").split("/")
+        
+        if last_segment in parts[:-1] and key.endswith(".go"):
+            return path_index[key]
+ 
+    candidates = [
+        last_segment + ".go",
+        last_segment + "/main.go",
+        last_segment + "/index.go",
+    ]
+    return _probe(candidates, path_index)
