@@ -1,28 +1,28 @@
 # Repository Visualiser
 
 
+Name : Shah Daksh Akhil  
+Enrollment no. : 24115132  
 
-Name: Daksh Shah  
-Enrollment no.: 24115132
+Demo Video Link:  
 
 ---
 
-An interactive dependency graph tool for exploring unfamiliar codebases. Parses a local repository, maps inter-file dependencies, calculates complexity metrics, and generates AI-powered plain-English explanations for any file — all rendered on a draggable, zoomable canvas.
-
-![Repo-Visualiser](image.png)
+A local-first developer tool that parses any Git repository and renders an interactive dependency graph — showing exactly how files import each other, how complex each file is, and what each file does in plain English. Built for developers who need to onboard into unfamiliar codebases quickly.
 
 ---
 
 ## Features
 
-- **Dependency Graph** — automatically extracts import relationships across Python, JavaScript, TypeScript, C, and C++, and other language files and renders them as a directed node-edge graph
-- **Interactive Canvas** — infinite, draggable, zoomable canvas powered by React Flow with a live minimap
-- **AI File Summaries** — click any file node and ask Gemini 2.0 Flash to explain what it does in plain English
-- **Smart Cache** — AI summaries are cached locally by SHA-256 content hash; unchanged files are never re-analysed
-- **Complexity Metrics** — lines of code displayed per node for instant identification of bloated files
-- **Per-language Colors** — Every Language has their own distinct color schemes
-- **Light / Dark Mode** — full theme support across canvas, nodes, panel, and toolbar
-- **Resizable Side Panel** — drag the left edge of the AI panel between 300px and 600px wide
+- **Automatic Dependency Extraction** — statically parses import statements across 9 file types without executing any code
+- **Interactive Canvas** — infinite, draggable, zoomable graph powered by React Flow with a live minimap
+- **Per-Language Colour Coding** — each language has a distinct colour scheme across nodes, badges, and selection highlights
+- **AI File Summaries** — click any node and ask Gemini 2.0 Flash to explain what that file does in plain English
+- **Smart Cache** — AI summaries are cached locally by SHA-256 content hash; a file is only re-analysed when its contents change
+- **Lines of Code Metric** — displayed per node; notebook LoC counts only actual code cell lines, not JSON structure
+- **Resizable Side Panel** — drag the left edge of the AI panel between 300px and 600px
+- **Light / Dark Mode** — full theme toggle across canvas, nodes, panel, and toolbar
+- **34-test suite** — unit tests for all parsers and integration tests for graph resolution across all supported languages
 
 ---
 
@@ -31,111 +31,12 @@ An interactive dependency graph tool for exploring unfamiliar codebases. Parses 
 | Layer | Technology |
 |---|---|
 | Backend | Python 3.10+, FastAPI, Uvicorn |
-| Parsing | **ast** (Python), **re** regex (JS/TS/C/C++,Java,C#,Go,Jupyter NB) |
-| AI | Google Gemini 2.0 Flash (**google-genai**) |
+| Parsing | `ast` (Python/Notebook), `re` regex (all other languages) |
+| AI | Google Gemini 2.0 Flash via `google-genai` |
+| Cache | Local `cache.json` keyed by SHA-256 content hash |
 | Frontend | React 18, Vite |
 | Visualisation | React Flow |
 | Styling | Tailwind CSS v3 |
-| Cache | Local **cache.json** keyed by SHA-256 hash |
-
----
-
-## Project Structure
-
-```
-repo-visualiser/
-├── backend/
-│   ├── main.py            # FastAPI app — two endpoints + CORS
-│   ├── traversal.py       # Recursive directory walker
-│   ├── parser.py          # Language-specific import extractor
-│   ├── graph_builder.py   # Resolves imports → nodes + edges
-│   ├── ai_service.py      # Gemini API calls + cache management
-│   ├── requirements.txt
-│   └── .env               # GEMINI_API_KEY 
-│
-└── frontend/
-    └── src/
-        ├── components/
-        │   ├── Canvas.jsx     # React Flow canvas
-        │   ├── FileNode.jsx   # Custom draggable node card
-        │   ├── SidePanel.jsx  # Resizable AI summary panel
-        │   └── Toolbar.jsx    # Path input + theme toggle
-        ├── hooks/
-        │   ├── useGraph.js    # Graph fetch + state
-        │   └── useExplain.js  # AI summary fetch + state
-        ├── utils/
-        │   └── transform.js   # Backend JSON → React Flow format
-        └── App.jsx
-```
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- Python 3.10+
-- Node.js 18+
-- A [Google Gemini API key](https://aistudio.google.com)
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/YOUR_USERNAME/repo-visualiser.git
-cd repo-visualiser
-```
-
-### 2. Set up the backend
-
-```bash
-cd backend
-python -m venv venv
-
-# Windows
-venv\Scripts\activate
-# Mac/Linux
-source venv/bin/activate
-
-pip install -r requirements.txt
-```
-
-Create a `.env` file inside `backend/`:
-
-```
-GEMINI_API_KEY=your_api_key_here
-```
-
-Start the backend server:
-
-```bash
-uvicorn main:app --reload --port 8000
-```
-
-### 3. Set up the frontend
-
-In a second terminal:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-### 4. Open the app
-
-Navigate to `http://localhost:5173`, paste an absolute path to any local repository, and click **Analyse**.
-
----
-
-## API Reference
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/api/graph?path=<dir>` | Returns full node-edge graph for a directory |
-| `POST` | `/api/explain` | Returns AI summary for a file (`{ "abs_path": "..." }`) |
-| `GET` | `/health` | Liveness check |
-
-Interactive API docs available at `http://localhost:8000/docs` when the backend is running.
 
 ---
 
@@ -152,6 +53,142 @@ Interactive API docs available at `http://localhost:8000/docs` when the backend 
 | C# | Regex | `using Namespace.Class` |
 | Go | Regex (single + grouped) | `import "pkg"`, `import ( "pkg" )` |
 | Jupyter Notebook | JSON + AST | Python imports extracted from code cells only |
+
+---
+
+## Project Structure
+
+```
+repo-visualiser/
+├── backend/
+│   ├── main.py              # FastAPI app — REST endpoints + CORS config
+│   ├── traversal.py         # Recursive directory walker + LoC counter
+│   ├── parser.py            # Language-specific import extractor
+│   ├── graph_builder.py     # Resolves imports → nodes + edges
+│   ├── ai_service.py        # Gemini API calls + SHA-256 cache management
+│   ├── requirements.txt
+│   ├── pytest.ini
+│   ├── .env                 # GEMINI_API_KEY 
+│   └── tests/
+│       ├── test_parser.py
+│       ├── test_graph_builder.py
+│       └── fixtures/        # Sample source files per language for testing
+│
+└── frontend/
+    └── src/
+        ├── components/
+        │   ├── Canvas.jsx       # React Flow canvas, minimap, controls
+        │   ├── FileNode.jsx     # Custom draggable node card
+        │   ├── SidePanel.jsx    # Resizable AI summary panel
+        │   └── Toolbar.jsx      # Path input, analyse button, theme toggle
+        ├── hooks/
+        │   ├── useGraph.js      # Fetches and transforms graph data
+        │   └── useExplain.js    # Handles AI summary requests + state
+        ├── utils/
+        │   └── transform.js     # Converts backend JSON to React Flow format
+        └── App.jsx              # Root component, layout, shared state
+```
+
+---
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/graph?path=<dir>` | Traverses directory and returns full node-edge graph |
+| `POST` | `/api/explain` | Returns AI summary for a file `{ "abs_path": "..." }` |
+| `GET` | `/health` | Liveness check — returns `{ "status": "ok" }` |
+
+Interactive API docs (Swagger UI) are available at `http://localhost:8000/docs` when the backend is running.
+
+---
+
+## Prerequisites
+
+- Python 3.10 or higher
+- Node.js 18 or higher
+- A Google Gemini API key
+
+---
+
+## Setup and Running
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/unknowndx1651/Repository-Structure-Analysis-and-Visualization-System.git
+cd Repository-Structure-Analysis-and-Visualization-System
+```
+
+### 2. Backend setup
+
+```bash
+cd backend
+
+# Create and activate virtual environment
+python -m venv venv
+
+# Windows
+venv\Scripts\activate
+# Mac/Linux
+source venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
+```
+
+Create a `.env` file inside `backend/`:
+
+```
+GEMINI_API_KEY = put_your_gemini_api_key_here
+```
+
+Start the backend server:
+
+```bash
+uvicorn main:app --reload --port 8000
+```
+
+The backend is ready when you see:
+```
+INFO: Uvicorn running on http://127.0.0.1:8000
+```
+
+Verify it is live at: `http://localhost:8000/health` → `{ "status": "ok" }`
+
+### 3. Frontend setup
+
+Open a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The frontend is ready when you see:
+```
+VITE ready on http://localhost:5173
+```
+
+### 4. Using the app
+
+1. Open `http://localhost:5173` in your browser
+2. Paste the **absolute path** to any local repository into the toolbar
+3. Click **Analyse**
+4. Click any node to open the detail panel
+5. Click **✨ Explain with AI** to generate a Gemini summary
+
+---
+
+## Assumptions and Additional Notes
+
+- **Static analysis only** — the tool reads file text without executing any code. This is intentional for security; dynamic imports are out of scope
+- **Local files only** — only imports that resolve to a file within the scanned directory produce edges. External library imports (e.g. `numpy`, `react`) are detected but produce no edges
+- **Notebook LoC** — for `.ipynb` files, Lines of Code counts only non-empty lines inside `code` type cells, not the surrounding JSON structure
+- **AI cache** — the cache is keyed to the SHA-256 hash of file content, not the filename. Renaming a file without changing it serves the cached summary instantly. Changing even one character invalidates it
+- **Path must be absolute** — the toolbar accepts absolute paths only (e.g. `C:\Users\name\project` or `/home/name/project`). Relative paths will return a 400 error
+- **Both servers must run simultaneously** — the React frontend proxies all `/api/` requests to the FastAPI backend on port 8000 via Vite's dev server proxy
 
 ---
 
@@ -175,3 +212,4 @@ Interactive API docs available at `http://localhost:8000/docs` when the backend 
 - Directory path must be absolute and valid on the machine running the backend
 - No authentication, no multi-user support — local developer tool only
 - No hosted version; both servers must be running locally
+
